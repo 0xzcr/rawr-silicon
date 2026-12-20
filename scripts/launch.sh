@@ -38,6 +38,26 @@ for dll in d3d11 dxgi d3d10core; do
   "$WINE" reg add 'HKCU\Software\Wine\AppDefaults\cs2.exe\DllOverrides' /v "$dll" /d native,builtin /f >/dev/null 2>&1
 done
 
+# --- Which screen, and how fast -----------------------------------------------------------------
+# The app makes the chosen screen macOS's main display before launching: that is Wine's monitor 0, where fullscreen
+# games open. CS2 remembers its own monitor and refresh rate, so point it at monitor 0 and the display's real rate
+# (REFRESH, from the app), and stop it minimizing whenever you click another screen.
+REFRESH="${REFRESH:-0}"
+for video in "$STEAM_DIR"/userdata/*/730/local/cfg/cs2_video.txt; do
+  [ -f "$video" ] || continue
+  # \10 is backreference 1 followed by a literal 0 (BSD sed only knows \1-\9).
+  sed -i '' -E \
+    -e 's/("setting\.monitor_index"[[:space:]]+")[0-9]+"/\10"/' \
+    -e 's/("setting\.fullscreen_min_on_focus_loss"[[:space:]]+")[0-9]+"/\10"/' \
+    "$video"
+  if [ "$REFRESH" -gt 0 ]; then
+    sed -i '' -E \
+      -e "s/(\"setting\\.refreshrate_numerator\"[[:space:]]+\")[0-9]+\"/\\1$((REFRESH * 1000))\"/" \
+      -e 's/("setting\.refreshrate_denominator"[[:space:]]+")[0-9]+"/\11000"/' \
+      "$video"
+  fi
+done
+
 # Retina off: Wine reports the display's scaled size (1512x982 on a 14" MacBook Pro). On: its real pixels.
 RETINA_MODE=n
 [ "${RETINA:-0}" = 1 ] && RETINA_MODE=y
