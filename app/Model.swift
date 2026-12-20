@@ -51,6 +51,8 @@ final class Model: ObservableObject {
             gameRunning = running
             busy = false
             status = running ? "CS2 is running" : "Ready"
+            // CS2 closed: the menu bar and refresh rates go back to what System Settings says.
+            if !running { restoreDisplays() }
         }
     }
 
@@ -86,11 +88,12 @@ final class Model: ObservableObject {
             return
         }
         let size = preset.resolution(on: screen)
+        let refresh = prepareGameDisplay(screen)
         busy = true
         status = "Starting Steam and CS2…"
         runScript("launch.sh",
                   arguments: ["-fullscreen", "-w", "\(size.width)", "-h", "\(size.height)"],
-                  environment: ["RETINA": preset == .sharp ? "1" : "0"],
+                  environment: ["RETINA": preset.usesRetina(on: screen) ? "1" : "0", "REFRESH": "\(refresh)"],
                   onLine: { [weak self] line in
                       if line.hasPrefix("NOTICE ") {
                           self?.busy = false
