@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var model: Model
+    /// Name of the display picked for the game; "" means macOS's main display.
+    @AppStorage(gameDisplayKey) private var gameDisplay = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -98,6 +100,18 @@ struct ContentView: View {
                 .disabled(model.gameRunning || model.busy)
 
                 Text(model.preset.caption).font(.callout).foregroundStyle(.secondary)
+
+                // Only worth showing with more than one screen. Remembered by name, so it survives re-plugging.
+                if NSScreen.screens.count > 1 {
+                    Picker("Display", selection: $gameDisplay) {
+                        Text("Main display").tag("")
+                        ForEach(NSScreen.screens.map(\.localizedName), id: \.self) { name in
+                            Text(name).tag(name)
+                        }
+                    }
+                    .disabled(model.gameRunning || model.busy)
+                }
+
                 if let screen = gameScreen() {
                     let size = model.preset.resolution(on: screen)
                     // verbatim: a plain "3024", not a localized "3,024"
